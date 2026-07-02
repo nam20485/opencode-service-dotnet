@@ -1,0 +1,6 @@
+{
+  "appHost": {
+    "path": "opencode-service-dotnet.AppHost/opencode-service-dotnet.AppHost.csproj"
+  },
+  "channel": "stable"
+}
