@@ -14,4 +14,21 @@
     <PackageReference Include="Aspire.StackExchange.Redis.OutputCaching" Version="13.4.6" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Swagger UI bundle (swagger-ui 5.x assets, renders OpenAPI 3.1.0). Only the UI
+         sub-package is needed; we point it at the opencode spec served by our own endpoint. -->
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.2.3" />
+    <!-- Reverse proxy that forwards Swagger UI "Try it out" calls to the opencode server
+         and injects Basic auth server-side. Streams the opencode SSE endpoints correctly. -->
+    <PackageReference Include="Yarp.ReverseProxy" Version="2.3.0" />
+  </ItemGroup>
+
+  <!-- Ship the canonical opencode spec (repo-root openapi/) as the source of truth for the
+       Swagger UI. Copied to the Web project output dir so the spec-serving endpoint can read it. -->
+  <ItemGroup>
+    <None Include="..\openapi\opencode-openapi.json"
+          CopyToOutputDirectory="PreserveNewest"
+          Link="opencode-openapi.json" />
+  </ItemGroup>
+
 </Project>

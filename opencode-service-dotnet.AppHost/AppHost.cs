@@ -30,6 +30,9 @@ builder.AddProject<Projects.opencode_service_dotnet_Web>("webfrontend")
     .WaitFor(cache)
     .WithReference(apiService)
     .WaitFor(apiService)
-    .WithEnvironment("OPENCODE_URL", opencodeEndpoint);
+    .WithEnvironment("OPENCODE_URL", opencodeEndpoint)
+    // The Web project hosts the Swagger UI + same-origin reverse proxy to the opencode
+    // server, so it needs the Basic-auth password to inject server-side (never reaches the browser).
+    .WithEnvironment("OPENCODE_SERVER_PASSWORD", opencodePassword);
 
 builder.Build().Run();
