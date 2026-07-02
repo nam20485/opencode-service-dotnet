@@ -67,3 +67,6 @@ aspire-output/
 
 ## Kilo workspace tooling (machine-local)
 .kilo/
+
+## OpenCode server runtime/config state (machine-local; may contain personal credentials)
+.opencode/

@@ -1,0 +1,16 @@
+title = "opencode-service-dotnet"
+
+# Extend the default gitleaks rules.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Exclude build output and machine-local tooling state from secret scanning."
+paths = [
+    '''bin/''',
+    '''obj/''',
+    '''.opencode/''',
+    '''.kilo/''',
+    '''.vs/''',
+    '''.idea/''',
+]
