@@ -50,7 +50,7 @@ jobs:
       - name: Test (coverage + HTML report)
         run: >
           dotnet test opencode-service-dotnet.Tests/opencode-service-dotnet.Tests.csproj
-          -c Release --no-build
+          -c Release
           /p:CollectCoverage=true
           /p:CoverletOutput=TestResults/coverage
           /p:CoverletOutputFormat=cobertura
