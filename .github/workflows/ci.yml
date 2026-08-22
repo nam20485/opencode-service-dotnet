@@ -48,12 +48,19 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - name: Test (coverage + HTML report)
-        run: >
-          dotnet test opencode-service-dotnet.Tests/opencode-service-dotnet.Tests.csproj
-          -c Release
-          /p:CollectCoverage=true
-          /p:CoverletOutput=TestResults/coverage
-          /p:CoverletOutputFormat=cobertura
+        env:
+          OPENCODE_SERVER_PASSWORD: ci-opencode-password
+        run: |
+          # The Aspire integration tests boot the AppHost, whose opencode-server
+          # resource runs the opencode CLI — install it first.
+          curl -fsSL https://opencode.ai/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          "$HOME/.opencode/bin/opencode" --version
+          dotnet test opencode-service-dotnet.Tests/opencode-service-dotnet.Tests.csproj \
+            -c Release \
+            /p:CollectCoverage=true \
+            /p:CoverletOutput=TestResults/coverage \
+            /p:CoverletOutputFormat=cobertura
       - name: Coverage report + >85% gate
         run: |
           dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.5.10 || true
