@@ -1,0 +1,135 @@
+name: ci
+
+on:
+  push:
+    branches: [main, development]
+    tags: ['v*']
+  pull_request:
+    branches: [main, development]
+  workflow_dispatch:
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  SOLUTION: opencode-service-dotnet.slnx
+  CI: true  # gates the full-AppHost Aspire tests (SKIP_ASPIRE_TESTS=false overrides)
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Build
+        run: dotnet build ${{ env.SOLUTION }} -c Release
+
+  scan:
+    name: scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Test (coverage + HTML report)
+        env:
+          OPENCODE_SERVER_PASSWORD: ci-opencode-password
+        run: |
+          # The Aspire integration tests boot the AppHost, whose opencode-server
+          # resource runs the opencode CLI — install it first.
+          curl -fsSL https://opencode.ai/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          "$HOME/.opencode/bin/opencode" --version
+          dotnet test opencode-service-dotnet.Tests/opencode-service-dotnet.Tests.csproj \
+            -c Release \
+            /p:CollectCoverage=true \
+            /p:CoverletOutput=TestResults/coverage \
+            /p:CoverletOutputFormat=cobertura
+      - name: Coverage report + >85% gate
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.5.10 || true
+          reportgenerator \
+            -reports:"opencode-service-dotnet.Tests/TestResults/coverage.cobertura.xml" \
+            -targetdir:TestResults/CoverageReport \
+            -reporttypes:"Html;TextSummary" \
+            -fileFilters:"-**/Generated/**;-**/obj/**;-**/*.g.cs"
+          LINE_COVERAGE="$(grep -oE 'Line coverage: [0-9]+(\.[0-9]+)?' TestResults/CoverageReport/Summary.txt | grep -oE '[0-9]+(\.[0-9]+)?')"
+          echo "line coverage: ${LINE_COVERAGE}%"
+          awk -v cov="$LINE_COVERAGE" -v gate=85 'BEGIN { exit (cov >= gate) ? 0 : 1 }' \
+            || { echo "coverage gate FAILED: ${LINE_COVERAGE}% < 85%"; exit 1; }
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: TestResults/CoverageReport
+
+  pack:
+    name: pack
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Pack client SDK
+        run: >
+          dotnet pack opencode-service-dotnet.Client/opencode-service-dotnet.Client.csproj
+          -c Release
+          -p:VersionSuffix='ci.${{ github.run_number }}'
+          -o ./packages
+      - name: Upload package artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuget-packages
+          path: ./packages/*.nupkg
+
+  publish:
+    name: publish to GitHub Packages
+    runs-on: ubuntu-latest
+    needs: [pack, test, scan]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development' || startsWith(github.ref, 'refs/tags/v'))
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - name: Pack client SDK
+        run: >
+          dotnet pack opencode-service-dotnet.Client/opencode-service-dotnet.Client.csproj
+          -c Release
+          -p:VersionSuffix='ci.${{ github.run_number }}'
+          -o ./packages
+      - name: Add GitHub Packages source
+        run: >
+          dotnet nuget add source
+          https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+          --name github
+          --username ${{ github.actor }}
+          --password ${{ secrets.GITHUB_TOKEN }}
+          --store-password-in-clear-text
+      - name: Push
+        run: >
+          dotnet nuget push ./packages/*.nupkg
+          --source github
+          --skip-duplicate

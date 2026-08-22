@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OpenCode.Client</RootNamespace>
+    <AssemblyName>OpenCode.Client</AssemblyName>
+    <LangVersion>latest</LangVersion>
+
+    <!-- Packaging -->
+    <PackageId>OpenCodeService.Client</PackageId>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <Authors>nam20485</Authors>
+    <Description>Typed Kiota REST client for the opencode server HTTP API, generated from the curated OpenAPI 3.1 spec in opencode-service-dotnet, with ASP.NET Core DI wiring (AddOpenCodeClient) and HTTP Basic auth against the opencode server.</Description>
+    <PackageTags>opencode;ai;coding-agent;kiota;openapi;rest-client;aspire</PackageTags>
+    <PackageProjectUrl>https://github.com/nam20485/opencode-service-dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/nam20485/opencode-service-dotnet</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- CI stamps the version: dotnet pack -p:VersionSuffix=$(GitHubActionsRunNumber) -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Kiota.Abstractions" Version="1.22.2" />
+    <PackageReference Include="Microsoft.Kiota.Http.HttpClientLibrary" Version="1.22.2" />
+    <PackageReference Include="Microsoft.Kiota.Serialization.Json" Version="1.22.2" />
+    <PackageReference Include="Microsoft.Kiota.Serialization.Text" Version="1.22.2" />
+    <PackageReference Include="Microsoft.Kiota.Serialization.Form" Version="1.22.2" />
+    <PackageReference Include="Microsoft.Kiota.Serialization.Multipart" Version="1.22.2" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.0" />
+  </ItemGroup>
+
+  <!-- Ship the curated spec that generated this client (and that consumers can reuse). -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\openapi\opencode-api.openapi.json" Link="openapi\opencode-api.openapi.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
