@@ -4,7 +4,9 @@ namespace opencode_service_dotnet.Tests;
 
 public class WebTests
 {
-    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(30);
+    // CI runners are 2-core and cold (Redis image pull, DCP start, opencode serve) —
+    // startup needs far more headroom than a warm local machine.
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(180);
 
     [Fact]
     public async Task GetWebResourceRootReturnsOkStatusCode()
