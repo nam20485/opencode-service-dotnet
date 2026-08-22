@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging;
 
 namespace opencode_service_dotnet.Tests;
 
+// See WebTests: all AppHost-booting tests share one collection to avoid fixed-port collisions.
+[Collection("Aspire AppHost")]
 public class OpenCodeTests
 {
     // CI runners are 2-core and cold (Redis image pull, DCP start, opencode serve) —
