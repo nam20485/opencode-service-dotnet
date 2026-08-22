@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="opencode-service-dotnet.ApiService/opencode-service-dotnet.ApiService.csproj" />
   <Project Path="opencode-service-dotnet.AppHost/opencode-service-dotnet.AppHost.csproj" />
+  <Project Path="opencode-service-dotnet.Client/opencode-service-dotnet.Client.csproj" />
   <Project Path="opencode-service-dotnet.ServiceDefaults/opencode-service-dotnet.ServiceDefaults.csproj" />
   <Project Path="opencode-service-dotnet.Tests/opencode-service-dotnet.Tests.csproj" />
   <Project Path="opencode-service-dotnet.Web/opencode-service-dotnet.Web.csproj" />
