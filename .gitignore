@@ -13,6 +13,9 @@ bld/
 [Oo]bj/
 [Ll]og/
 [Ll]ogs/
+# ...but never ignore the Kiota-generated OpenCode.Client.Log namespace ([Ll]og/ would match it).
+!opencode-service-dotnet.Client/Generated/Log/
+!opencode-service-dotnet.Client/Generated/Log/**
 
 ## .NET
 project.lock.json
