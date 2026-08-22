@@ -46,7 +46,9 @@ public sealed class BasicAuthProxyConfigProvider : IProxyConfigProvider
             Match = new RouteMatch { Path = r.Match?.Path },
             Transforms = r.Transforms?
                 .Select(t => t.ToDictionary(kv => kv.Key, kv =>
-                    kv.Value == PlaceholderToken ? $"Basic {basicToken}" : (kv.Value ?? string.Empty)))
+                    kv.Value?.Contains(PlaceholderToken, StringComparison.Ordinal) == true
+                        ? kv.Value.Replace(PlaceholderToken, basicToken)
+                        : (kv.Value ?? string.Empty)))
                 .ToList(),
         }).ToList();
 
