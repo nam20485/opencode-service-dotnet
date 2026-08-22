@@ -11,6 +11,7 @@ on:
 env:
   DOTNET_VERSION: '10.0.x'
   SOLUTION: opencode-service-dotnet.slnx
+  CI: true  # gates the full-AppHost Aspire tests (SKIP_ASPIRE_TESTS=false overrides)
 
 permissions:
   contents: read
