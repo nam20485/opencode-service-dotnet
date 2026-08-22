@@ -29,6 +29,10 @@
     <None Include="..\openapi\opencode-openapi.json"
           CopyToOutputDirectory="PreserveNewest"
           Link="opencode-openapi.json" />
+    <!-- Curated, feature-rich OpenAPI 3.1.0 spec used by the primary Swagger UI endpoint. -->
+    <None Include="..\openapi\opencode-api.openapi.json"
+          CopyToOutputDirectory="PreserveNewest"
+          Link="opencode-api.openapi.json" />
   </ItemGroup>
 
 </Project>

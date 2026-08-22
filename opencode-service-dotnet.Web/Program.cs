@@ -14,17 +14,11 @@ builder.AddRedisOutputCache("cache");
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddHttpClient<WeatherApiClient>(client =>
-    {
-        // This URL uses "https+http://" to indicate HTTPS is preferred over HTTP.
-        // Learn more about service discovery scheme resolution at https://aka.ms/dotnet/sdschemes.
-        client.BaseAddress = new("https+http://apiservice");
-    });
-
 // Dev-only Swagger UI + same-origin reverse proxy to the opencode server.
 // The proxy injects the HTTP Basic auth password server-side so it never reaches the browser,
 // and because the UI and proxy share an origin no CORS configuration is needed on opencode.
 string? opencodeSpecJson = null;
+string? canonicalSpecJson = null;
 if (builder.Environment.IsDevelopment())
 {
     var opencodeUrl = builder.Configuration["OPENCODE_URL"]?.TrimEnd('/') ?? "http://localhost:4096";
@@ -60,19 +54,44 @@ if (builder.Environment.IsDevelopment())
     };
     builder.Services.AddReverseProxy().LoadFromMemory(routes, clusters);
 
-    // Load the canonical opencode spec once and inject a relative `servers` entry pointing at the
-    // proxy, so Swagger UI's "Try it out" targets the proxy regardless of the deployed host/port.
-    var specPath = Path.Combine(AppContext.BaseDirectory, "opencode-openapi.json");
-    if (File.Exists(specPath))
+    // Load the curated and canonical opencode specs. Inject a relative `/opencode-proxy` server
+    // entry at the front of the curated spec's servers array so Swagger UI's "Try it out" targets
+    // the proxy regardless of the deployed host/port.
+    var curatedSpecPath = Path.Combine(AppContext.BaseDirectory, "opencode-api.openapi.json");
+    if (File.Exists(curatedSpecPath))
     {
-        var spec = JsonNode.Parse(File.ReadAllText(specPath));
-        if (spec is not null)
+        var curatedSpec = JsonNode.Parse(File.ReadAllText(curatedSpecPath));
+        if (curatedSpec is not null)
         {
-            spec["servers"] = new JsonArray
+            var proxyServer = new JsonObject { ["url"] = "/opencode-proxy", ["description"] = "opencode server (proxied)" };
+            var servers = new JsonArray();
+            servers.Add(proxyServer);
+            if (curatedSpec["servers"] is JsonArray existingServers)
+            {
+                foreach (var server in existingServers)
+                {
+                    if (server is JsonObject s && s["url"]?.GetValue<string>() != "/opencode-proxy")
+                    {
+                        servers.Add(server.DeepClone());
+                    }
+                }
+            }
+            curatedSpec["servers"] = servers;
+            opencodeSpecJson = curatedSpec.ToJsonString();
+        }
+    }
+
+    var canonicalSpecPath = Path.Combine(AppContext.BaseDirectory, "opencode-openapi.json");
+    if (File.Exists(canonicalSpecPath))
+    {
+        var canonicalSpec = JsonNode.Parse(File.ReadAllText(canonicalSpecPath));
+        if (canonicalSpec is not null)
+        {
+            canonicalSpec["servers"] = new JsonArray
             {
                 new JsonObject { ["url"] = "/opencode-proxy", ["description"] = "opencode server (proxied)" }
             };
-            opencodeSpecJson = spec.ToJsonString();
+            canonicalSpecJson = canonicalSpec.ToJsonString();
         }
     }
 }
@@ -89,11 +108,12 @@ if (!app.Environment.IsDevelopment())
 if (app.Environment.IsDevelopment())
 {
     // Swagger UI for the opencode server API. Serves the embedded swagger-ui assets at /swagger,
-    // pointed at the spec endpoint below (which targets the proxied opencode server).
+    // pointed at the spec endpoints below (which target the proxied opencode server).
     app.UseSwaggerUI(options =>
     {
         options.RoutePrefix = "swagger";
         options.SwaggerEndpoint("/opencode-openapi.json", "opencode");
+        options.SwaggerEndpoint("/opencode-openapi-canonical.json", "opencode (canonical)");
     });
 }
 
@@ -107,8 +127,11 @@ app.MapStaticAssets();
 
 if (app.Environment.IsDevelopment())
 {
-    // Spec endpoint (with injected `servers`) consumed by the Swagger UI above.
+    // Curated spec endpoint consumed by the primary Swagger UI entry.
     app.MapGet("/opencode-openapi.json", () => Results.Text(opencodeSpecJson ?? "{}", "application/json"));
+
+    // Canonical spec endpoint consumed by the "opencode (canonical)" Swagger UI entry.
+    app.MapGet("/opencode-openapi-canonical.json", () => Results.Text(canonicalSpecJson ?? "{}", "application/json"));
 
     // Same-origin reverse proxy to the opencode server (auth injected server-side).
     app.MapReverseProxy();
